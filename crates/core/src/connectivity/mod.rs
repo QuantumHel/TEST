@@ -4,6 +4,8 @@ use std::collections::{HashSet, VecDeque};
 use graph::prelude::*;
 pub use two_qubit_edge::TwoQubitEdge;
 
+use crate::TargetQubits;
+
 #[derive(Debug, Default)]
 pub struct ConnectivityNode {
 	pub edges: Vec<usize>,
@@ -75,6 +77,34 @@ impl<T: Edge> Connectivity<T> {
 			})
 			.filter(|i| qubit != *i)
 			.collect()
+	}
+
+	pub fn supports<U: TargetQubits>(&self, operation: &U) -> bool {
+		let targets: Vec<usize> = operation.target_qubits().collect();
+		if targets.is_empty() {
+			return true;
+		}
+
+		let Some(node) = self.get_node(*targets.first().unwrap()) else {
+			return false;
+		};
+
+		'outer: for edge_index in node.edges() {
+			let Some(edge) = self.get_edge(edge_index) else {
+				continue;
+			};
+			let edge_nodes = edge.nodes();
+
+			for target in targets.iter() {
+				if !edge_nodes.contains(target) {
+					continue 'outer;
+				}
+			}
+
+			return true;
+		}
+
+		false
 	}
 
 	pub fn is_fully_connected(&self) -> bool {

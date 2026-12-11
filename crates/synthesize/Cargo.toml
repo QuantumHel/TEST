@@ -1,0 +1,12 @@
+[package]
+name = "test_synthesize"
+version = "0.0.1"
+edition = "2024"
+
+[dependencies]
+core.workspace = true
+clifford_tableau.workspace = true
+pauli.workspace = true
+circuit.workspace = true
+graph.workspace = true
+parity_matrix.workspace = true

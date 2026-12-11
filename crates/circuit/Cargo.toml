@@ -9,6 +9,7 @@ openqasm2.workspace = true
 rand.workspace = true
 pauli.workspace = true
 bits.workspace = true
+misc.workspace = true
 
 [features]
 default = []

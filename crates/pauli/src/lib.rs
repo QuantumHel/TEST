@@ -7,8 +7,8 @@ mod pauli_string;
 
 use std::fmt;
 
-pub use clifford::Clifford;
-pub use pauli_exp::PauliExp;
+pub use clifford::{Clifford, CliffordAngle};
+pub use pauli_exp::PauliGadget;
 pub use pauli_string::PauliString;
 
 /// An enum with variants that correspond to the $X$, $Y$, and $Z$ Pauli matrices and $I$.

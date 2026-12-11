@@ -44,15 +44,11 @@ impl<Find: TargetQubits, Replace: TargetQubits> FindAndReplace<Find, Replace> {
 		if find.is_empty() {
 			return Err(FindAndReplaceError::FindIsEmpty);
 		}
-		let find_qubits: BTreeSet<usize> = find
-			.gates
-			.iter()
-			.flat_map(|g| g.target_qubits())
-			.copied()
-			.collect();
+		let find_qubits: BTreeSet<usize> =
+			find.gates.iter().flat_map(|g| g.target_qubits()).collect();
 		for qubit in replace.gates.iter().flat_map(|g| g.target_qubits()) {
-			if !find_qubits.contains(qubit) {
-				return Err(FindAndReplaceError::ReplaceUsedNonFindQubit { qubit: *qubit });
+			if !find_qubits.contains(&qubit) {
+				return Err(FindAndReplaceError::ReplaceUsedNonFindQubit { qubit });
 			}
 		}
 		Ok(Self { find, replace })
@@ -103,7 +99,6 @@ impl<T: TargetQubits + OperatorEq + MapQubits, D, Find: Clone + Into<T>, Replace
 					.iter()
 					.skip(find_index)
 					.flat_map(|g| g.target_qubits())
-					.cloned()
 					.collect();
 
 				while input_index < input.len() {
@@ -116,23 +111,23 @@ impl<T: TargetQubits + OperatorEq + MapQubits, D, Find: Clone + Into<T>, Replace
 						for (next_qubit, goal_qubit) in
 							next.target_qubits().zip(goal.target_qubits())
 						{
-							if blocked.contains(next_qubit) {
+							if blocked.contains(&next_qubit) {
 								is_match = false;
 								break;
 							}
-							let mapped = if is_mapped.contains(goal_qubit)
-								|| tmp_mapped.contains(goal_qubit)
+							let mapped = if is_mapped.contains(&goal_qubit)
+								|| tmp_mapped.contains(&goal_qubit)
 							{
-								mapping.map(*goal_qubit).unwrap()
+								mapping.map(goal_qubit).unwrap()
 							} else {
-								tmp_mapped.insert(*goal_qubit);
-								if mapping.map_qubit(*goal_qubit, *next_qubit).is_err() {
+								tmp_mapped.insert(goal_qubit);
+								if mapping.map_qubit(goal_qubit, next_qubit).is_err() {
 									is_match = false;
 									break;
 								}
-								*next_qubit
+								next_qubit
 							};
-							if mapped != *next_qubit {
+							if mapped != next_qubit {
 								is_match = false;
 								break;
 							}
@@ -155,13 +150,13 @@ impl<T: TargetQubits + OperatorEq + MapQubits, D, Find: Clone + Into<T>, Replace
 
 					let mut after: bool = false;
 					for qubit in next.target_qubits() {
-						if let Ok(goal_qubit) = mapping.source(*qubit)
+						if let Ok(goal_qubit) = mapping.source(qubit)
 							&& is_mapped.contains(&goal_qubit)
 						{
 							after = true;
 						}
 
-						if blocked.contains(qubit) {
+						if blocked.contains(&qubit) {
 							after = true;
 						}
 					}
@@ -169,14 +164,14 @@ impl<T: TargetQubits + OperatorEq + MapQubits, D, Find: Clone + Into<T>, Replace
 					if after {
 						for qubit in next.target_qubits() {
 							// if the qubit will ne used we cant put it after
-							if let Ok(goal_qubit) = mapping.source(*qubit)
+							if let Ok(goal_qubit) = mapping.source(qubit)
 								&& is_mapped.contains(&goal_qubit)
 								&& will_be_used.contains(&goal_qubit)
 							{
 								i += 1;
 								continue 'outer;
 							}
-							blocked.insert(*qubit);
+							blocked.insert(qubit);
 						}
 
 						edits.insert(input_index, Edit::After);

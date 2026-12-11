@@ -26,7 +26,7 @@ pub trait TargetQubits {
 	/// Can be used for optimizaion like detecting trivial commutation, for
 	/// making sure that we have the needed qubits available, and for pattern
 	/// matching.
-	fn target_qubits(&self) -> impl Iterator<Item = &usize>;
+	fn target_qubits(&self) -> impl Iterator<Item = usize>;
 }
 
 pub trait OperatorEq {
@@ -40,6 +40,12 @@ pub trait OperatorEq {
 	/// - `cnot 1, 2` annd `cnot 5, 3` are equal
 	/// - `rz(pi) 4` and `rz(pi/2) 4` are not
 	fn operator_eq(&self, other: &Self) -> bool;
+}
+
+pub trait Invertible {
+	type Inverse;
+
+	fn inverse(&self) -> Self::Inverse;
 }
 
 pub trait MapQubits {

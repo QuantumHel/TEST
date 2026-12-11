@@ -22,8 +22,8 @@ macro_rules! trivial_single_qubit_gate {
 		}
 
 		impl TargetQubits for $name {
-			fn target_qubits(&self) -> impl Iterator<Item = &usize> {
-				std::iter::once(&self.target)
+			fn target_qubits(&self) -> impl Iterator<Item = usize> {
+				std::iter::once(self.target)
 			}
 		}
 

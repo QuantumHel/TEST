@@ -1,5 +1,6 @@
 mod find_and_replace;
 pub mod gates;
+pub mod gatesets;
 
 use core::TargetQubits;
 use std::{slice::Iter, vec::IntoIter};
@@ -78,7 +79,7 @@ impl<T: TargetQubits> Circuit<T> {
 
 			let mut stop: Option<usize> = None;
 			'layer: for (i, layer) in layers.iter().enumerate().rev() {
-				for &qubit in gate.target_qubits() {
+				for qubit in gate.target_qubits() {
 					if layer.get(qubit) {
 						stop = Some(i);
 						break 'layer;
@@ -101,7 +102,7 @@ impl<T: TargetQubits> Circuit<T> {
 				}
 			};
 
-			for &qubit in gate.target_qubits() {
+			for qubit in gate.target_qubits() {
 				layers[layer].set(qubit, true);
 			}
 		}

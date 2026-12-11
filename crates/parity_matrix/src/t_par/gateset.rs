@@ -108,13 +108,13 @@ impl CNotRzXYH {
 }
 
 impl TargetQubits for CNotRzXYH {
-	fn target_qubits(&self) -> impl Iterator<Item = &usize> {
+	fn target_qubits(&self) -> impl Iterator<Item = usize> {
 		match self {
 			Self::CNot(cnot) => IterEnum2::Iter1(cnot.target_qubits()),
-			Self::Rz(rz) => IterEnum2::Iter2(std::iter::once(&rz.target)),
-			Self::X(x) => IterEnum2::Iter2(std::iter::once(&x.target)),
-			Self::Y(y) => IterEnum2::Iter2(std::iter::once(&y.target)),
-			Self::H(h) => IterEnum2::Iter2(std::iter::once(&h.target)),
+			Self::Rz(rz) => IterEnum2::Iter2(std::iter::once(rz.target)),
+			Self::X(x) => IterEnum2::Iter2(std::iter::once(x.target)),
+			Self::Y(y) => IterEnum2::Iter2(std::iter::once(y.target)),
+			Self::H(h) => IterEnum2::Iter2(std::iter::once(h.target)),
 		}
 	}
 }

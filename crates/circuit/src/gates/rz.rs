@@ -26,8 +26,8 @@ where
 }
 
 impl<T> TargetQubits for Rz<T> {
-	fn target_qubits(&self) -> impl Iterator<Item = &usize> {
-		std::iter::once(&self.target)
+	fn target_qubits(&self) -> impl Iterator<Item = usize> {
+		std::iter::once(self.target)
 	}
 }
 

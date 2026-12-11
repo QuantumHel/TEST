@@ -53,12 +53,12 @@ impl Clifford for CNotHSV {
 }
 
 impl TargetQubits for CNotHSV {
-	fn target_qubits(&self) -> impl Iterator<Item = &usize> {
+	fn target_qubits(&self) -> impl Iterator<Item = usize> {
 		match self {
 			CNotHSV::CNot(cnot) => IterEnum2::Iter1(cnot.target_qubits()),
-			CNotHSV::H(h) => IterEnum2::Iter2(iter::once(&h.target)),
-			CNotHSV::S(s) => IterEnum2::Iter2(iter::once(&s.target)),
-			CNotHSV::V(v) => IterEnum2::Iter2(iter::once(&v.target)),
+			CNotHSV::H(h) => IterEnum2::Iter2(iter::once(h.target)),
+			CNotHSV::S(s) => IterEnum2::Iter2(iter::once(s.target)),
+			CNotHSV::V(v) => IterEnum2::Iter2(iter::once(v.target)),
 		}
 	}
 }

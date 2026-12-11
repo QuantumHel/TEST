@@ -20,6 +20,8 @@ pauli = { path = "crates/pauli", package = "test_pauli" }
 openqasm2 = { path = "crates/openqasm2", package = "test_openqasm2" }
 misc = { path = "crates/misc", package = "test_misc" }
 parity_matrix = { path = "crates/parity_matrix", package = "test_parity_matrix" }
+clifford_tableau = { path = "crates/clifford_tableau", package = "test_clifford_tableau" }
+synthesize = { path = "crates/synthesize", package = "test_synthesize" }
 
 [dependencies]
 test_bits = { path = "crates/bits" }

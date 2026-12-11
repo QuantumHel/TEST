@@ -405,6 +405,7 @@ dependencies = [
  "rand",
  "test_bits",
  "test_core",
+ "test_misc",
  "test_openqasm2",
  "test_pauli",
 ]
@@ -476,6 +477,7 @@ name = "test_pauli"
 version = "0.0.1"
 dependencies = [
  "test_bits",
+ "test_core",
 ]
 
 [[package]]
@@ -483,6 +485,18 @@ name = "test_simulator"
 version = "0.0.1"
 dependencies = [
  "test_core",
+]
+
+[[package]]
+name = "test_synthesize"
+version = "0.0.1"
+dependencies = [
+ "test_circuit",
+ "test_clifford_tableau",
+ "test_core",
+ "test_graph",
+ "test_parity_matrix",
+ "test_pauli",
 ]
 
 [[package]]

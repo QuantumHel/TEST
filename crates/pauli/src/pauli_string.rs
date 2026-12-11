@@ -51,8 +51,8 @@ impl Iterator for LetterIterator<'_> {
 /// An collection of [PauliLetter]s in qubit order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PauliString {
-	x: Bits,
-	z: Bits,
+	pub(crate) x: Bits,
+	pub(crate) z: Bits,
 }
 
 impl Default for PauliString {
