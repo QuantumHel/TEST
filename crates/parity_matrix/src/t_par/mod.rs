@@ -16,7 +16,7 @@ use core::{
 	connectivity::{Connectivity, TwoQubitEdge},
 	qubit_map::QubitMap,
 };
-pub use gateset::CNotRzXYH;
+pub use gateset::{CNotRzXYH, QuarterPi};
 use parity::Parity;
 use std::collections::BTreeSet;
 

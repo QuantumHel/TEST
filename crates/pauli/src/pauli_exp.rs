@@ -79,7 +79,7 @@ impl Clifford for PauliGadget<CliffordAngle> {
 					return (false, pauli_string.clone());
 				}
 
-				let neg = matches!(self.angle, CliffordAngle::NegPiOver2);
+				let neg = matches!(self.angle, CliffordAngle::NegPiOver4);
 				// Sign change fron n_changes and extra i
 				let mut sign = match (n_anti_comm + 1) % 4 {
 					0 => neg,

@@ -3,10 +3,27 @@ use std::ops::Neg;
 
 use circuit::Circuit;
 use parity_matrix::CNotRzXYH;
-use pauli::{PauliGadget, PauliLetter, PauliString};
+use pauli::{CliffordAngle, PauliGadget, PauliLetter, PauliString};
 
 pub struct EightPi {
 	pub eights: i32,
+}
+
+#[derive(Debug)]
+pub struct NotClifford;
+
+impl TryFrom<&EightPi> for CliffordAngle {
+	type Error = NotClifford;
+
+	fn try_from(value: &EightPi) -> Result<Self, Self::Error> {
+		match value.eights.rem_euclid(8) {
+			0 => Ok(CliffordAngle::Zero),
+			2 => Ok(CliffordAngle::PiOver4),
+			4 => Ok(CliffordAngle::PiOver2),
+			6 => Ok(CliffordAngle::NegPiOver4),
+			_ => Err(NotClifford),
+		}
+	}
 }
 
 impl Neg for &'_ EightPi {
@@ -62,7 +79,7 @@ impl ToGadgets<EightPi> for CNotRzXYH {
 			}
 			CNotRzXYH::Rz(rz) => vec![PauliGadget {
 				angle: EightPi {
-					eights: rz.angle.0 as i32,
+					eights: -(rz.angle.0 as i32),
 				},
 				string: PauliString::z(rz.target),
 			}],

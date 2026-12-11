@@ -89,6 +89,10 @@ impl<T: Edge> Connectivity<T> {
 			return false;
 		};
 
+		if targets.len() == 1 {
+			return true;
+		}
+
 		'outer: for edge_index in node.edges() {
 			let Some(edge) = self.get_edge(edge_index) else {
 				continue;
