@@ -51,6 +51,11 @@ impl<T: Clifford, A> From<T> for CliffordAndSingle<T, A> {
 	}
 }
 
+enum Cliffords<T> {
+	Clifford(T),
+	Gadget(PauliGadget<CliffordAngle>),
+}
+
 impl<
 	Pick: SelectGadget<Connectivity<E>>,
 	Decompose: DecomposeGadget<T, Connectivity<E>>,
@@ -70,7 +75,7 @@ where
 		device: &Connectivity<E>,
 	) -> Circuit<CliffordAndSingle<T, A>> {
 		let mut circuit: Circuit<CliffordAndSingle<T, A>> = Circuit::default();
-		let mut tableau: CliffordTableau = CliffordTableau::default();
+		let mut tableau_content: Vec<Cliffords<T>> = Vec::new();
 		let mut i = 0;
 		while i < input.len() {
 			if input.gates.get(i).unwrap().len() == 0 {
@@ -96,7 +101,7 @@ where
 				after.push_cliffor(&inverse);
 			}
 
-			tableau.merge_clifford(&clifford_gadget);
+			tableau_content.push(Cliffords::Gadget(clifford_gadget));
 		}
 
 		while !input.is_empty() {
@@ -131,7 +136,7 @@ where
 					gadget.push_cliffor(&gate);
 				}
 
-				tableau.merge_clifford(&gate.inverse());
+				tableau_content.push(Cliffords::Clifford(gate.inverse()));
 				circuit.push(CliffordAndSingle::Clifford(gate));
 			}
 
@@ -145,6 +150,14 @@ where
 				qubit,
 				angle: selected.angle,
 			});
+		}
+
+		let mut tableau = CliffordTableau::default();
+		for clifford in tableau_content.into_iter().rev() {
+			match clifford {
+				Cliffords::Clifford(clifford) => tableau.merge_clifford(&clifford),
+				Cliffords::Gadget(gadget) => tableau.merge_clifford(&gadget),
+			}
 		}
 
 		let tableau_output = self.tableau_solver.compile(tableau.clone(), device);

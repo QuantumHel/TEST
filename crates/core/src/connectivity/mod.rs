@@ -81,17 +81,13 @@ impl<T: Edge> Connectivity<T> {
 
 	pub fn supports<U: TargetQubits>(&self, operation: &U) -> bool {
 		let targets: Vec<usize> = operation.target_qubits().collect();
-		if targets.is_empty() {
+		if targets.len() <= 1 {
 			return true;
 		}
 
 		let Some(node) = self.get_node(*targets.first().unwrap()) else {
 			return false;
 		};
-
-		if targets.len() == 1 {
-			return true;
-		}
 
 		'outer: for edge_index in node.edges() {
 			let Some(edge) = self.get_edge(edge_index) else {
