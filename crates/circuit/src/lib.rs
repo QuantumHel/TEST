@@ -64,7 +64,7 @@ impl<T> Circuit<T> {
 
 impl<T: TargetQubits> Circuit<T> {
 	pub fn depth(&self) -> usize {
-		self.fileter_len(|_| true)
+		self.filtered_depth(|_| true)
 	}
 
 	/// Takes circuit depth while ignoring all gates for which the given filter
