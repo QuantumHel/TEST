@@ -1,4 +1,5 @@
 pub mod spcc;
+pub mod to_even_arity_gadgets;
 
 use core::{TargetQubits, qubit_map::QubitMap};
 
