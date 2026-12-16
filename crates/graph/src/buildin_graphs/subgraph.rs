@@ -1,9 +1,18 @@
-use crate::{ConstCardinalityEdge, Edge, Graph, Node};
+use crate::{Cardinality, ConstCardinalityEdge, Edge, Graph, Node};
 
 #[derive(Debug)]
 pub struct Subedge<'a, T: Edge> {
 	pub original: &'a T,
 	pub(super) nodes: Vec<usize>,
+}
+
+impl<'a, E: Edge> Clone for Subedge<'a, E> {
+	fn clone(&self) -> Self {
+		Self {
+			original: self.original,
+			nodes: self.nodes.clone(),
+		}
+	}
 }
 
 impl<'a, E: Edge> Edge for Subedge<'a, E> {
@@ -22,14 +31,25 @@ impl<'a, T: Edge> Subedge<'a, T> {
 	}
 }
 
-impl<'a, E: ConstCardinalityEdge> ConstCardinalityEdge for Subedge<'a, E> {
-	type CARDINALITY = E::CARDINALITY;
+impl<'a, E: ConstCardinalityEdge<CARDINALITY = Cardinality<2>>> ConstCardinalityEdge
+	for Subedge<'a, E>
+{
+	type CARDINALITY = Cardinality<2>;
 }
 
 #[derive(Debug)]
 pub struct Subnode<'a, N: Node> {
 	pub original: &'a N,
 	pub(super) edges: Vec<usize>,
+}
+
+impl<'a, N: Node> Clone for Subnode<'a, N> {
+	fn clone(&self) -> Self {
+		Self {
+			original: self.original,
+			edges: self.edges.clone(),
+		}
+	}
 }
 
 impl<'a, N: Node> Node for Subnode<'a, N> {
@@ -159,6 +179,15 @@ pub struct Subgraph<'a, N: Node, T: Edge> {
 	edges: Vec<Option<Subedge<'a, T>>>,
 	/// Indexes for the qubits in the original graph
 	nodes: Vec<Option<Subnode<'a, N>>>,
+}
+
+impl<'a, N: Node, E: Edge> Clone for Subgraph<'a, N, E> {
+	fn clone(&self) -> Self {
+		Self {
+			edges: self.edges.clone(),
+			nodes: self.nodes.clone(),
+		}
+	}
 }
 
 impl<'a, N: Node, T: Edge> Subgraph<'a, N, T> {
