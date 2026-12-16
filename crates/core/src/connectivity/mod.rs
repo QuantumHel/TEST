@@ -1,6 +1,8 @@
+mod const_connectivity_edge;
 mod two_qubit_edge;
 use std::collections::{HashSet, VecDeque};
 
+pub use const_connectivity_edge::ConstConnectivityEdge;
 use graph::prelude::*;
 pub use two_qubit_edge::TwoQubitEdge;
 
