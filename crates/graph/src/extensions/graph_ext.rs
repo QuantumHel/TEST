@@ -208,6 +208,43 @@ pub trait GraphExt<N: Node, E: Edge>: Graph<N, E> {
 		self.enumerate_nodes().filter(|(_, n)| n.edges().len() < 2)
 	}
 
+	/// Iterates over all edges that overlap with one or less edges.
+	fn leaf_edges<'a>(&'a self) -> impl Iterator<Item = &'a E>
+	where
+		E: 'a,
+	{
+		self.enumerate_leaf_edges().map(|(_, e)| e)
+	}
+
+	/// Iterates over all edges that overlap with one or less edges.
+	fn enumerate_leaf_edges<'a>(&'a self) -> impl Iterator<Item = (usize, &'a E)>
+	where
+		E: 'a,
+	{
+		self.enumerate_edges().filter(|(i, e)| {
+			let mut overlap: Option<usize> = None;
+			for node_index in e.nodes() {
+				let node = self.get_node(node_index).unwrap();
+				let edges = node.edges();
+				if edges.len() == 2 {
+					if overlap.is_some() {
+						return false;
+					}
+
+					if edges[0] == *i {
+						overlap = Some(edges[1])
+					} else {
+						overlap = Some(edges[0])
+					}
+				} else if edges.len() > 1 {
+					return false;
+				}
+			}
+
+			true
+		})
+	}
+
 	fn is_tree(&self) -> bool {
 		let mut visited: HashSet<usize> = HashSet::new();
 		let mut used_edges: HashSet<usize> = HashSet::new();
