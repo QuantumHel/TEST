@@ -69,6 +69,28 @@ impl CliffordTableau {
 		!(self.x_signs.get(index) || self.z_signs.get(index))
 	}
 
+	pub fn is_identity_qubit_up_to_sign(&self, index: usize) -> bool {
+		if !self
+			.x
+			.get(index)
+			.map(|r| *r == PauliString::x(index))
+			.unwrap_or(true)
+		{
+			return false;
+		}
+
+		if !self
+			.z
+			.get(index)
+			.map(|r| *r == PauliString::z(index))
+			.unwrap_or(true)
+		{
+			return false;
+		}
+
+		true
+	}
+
 	/// # Merge Clifford
 	///
 	/// Merges a [Clifford] into the tableau (On a circuit the [Clifford] would
