@@ -24,21 +24,22 @@ clifford_tableau = { path = "crates/clifford_tableau", package = "test_clifford_
 synthesize = { path = "crates/synthesize", package = "test_synthesize" }
 
 [dependencies]
-test_bits = { path = "crates/bits" }
-petgraph = "0.8.3"
 rand.workspace = true
-
-[dev-dependencies]
 rand_chacha.workspace = true
+bits.workspace = true
+circuit.workspace = true
+core.workspace = true
+graph.workspace = true
+simulator.workspace = true
+pauli.workspace = true
+openqasm2.workspace = true
+misc.workspace = true
+parity_matrix.workspace = true
+clifford_tableau.workspace = true
+synthesize.workspace = true
 
 [package.metadata.docs.rs]
 rustdoc-args = ["--html-in-header", "./doc_header.html"]
 
 [features]
 default = []
-# Synthesize returns the original exponentials in the order selected during synthesize
-return_ordered = []
-
-[[example]]
-name = "correctness_test"
-required-features = ["return_ordered"]

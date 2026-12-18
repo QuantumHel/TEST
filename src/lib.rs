@@ -1,9 +1,15 @@
 extern crate self as test_transpiler;
 
-pub mod clifford_tableau;
-pub mod connectivity;
-pub mod draw;
-pub mod experiment;
-pub mod misc;
-pub mod pauli;
-pub mod synthesize;
+pub use bits;
+pub use circuit;
+pub use clifford_tableau;
+pub use core::*;
+pub use graph;
+pub use misc;
+pub use openqasm2;
+pub use parity_matrix;
+pub use pauli;
+pub use rand;
+pub use rand_chacha;
+pub use simulator;
+pub use synthesize;
