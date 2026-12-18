@@ -491,6 +491,8 @@ dependencies = [
 name = "test_synthesize"
 version = "0.0.1"
 dependencies = [
+ "rand",
+ "rand_chacha",
  "test_circuit",
  "test_clifford_tableau",
  "test_core",

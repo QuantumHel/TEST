@@ -15,15 +15,15 @@ use simple_solver::{fastest, simple_solver};
 
 use crate::CliffordTableau;
 
-/// A tableau decomposition algorithm that is similar to the on in
-/// https://arxiv.org/abs/2611.06139v1
-pub struct TableauToEvenArityGadgets<const ARITY: usize> {
+/// Giving this to synthesize as chooser, decomposer, and tableau decomposition
+/// leadst to an algorithm similar to https://arxiv.org/abs/2611.06139v1
+pub struct ToEvenArityGadgets<const ARITY: usize> {
 	/// This is here only so that users have to use the new function that checks
 	/// the arity.
 	_cant_construct: PhantomData<()>,
 }
 
-impl<const ARITY: usize> TableauToEvenArityGadgets<ARITY> {
+impl<const ARITY: usize> ToEvenArityGadgets<ARITY> {
 	/// If ARITY is not a >0 even number the creation fails.
 	pub fn new() -> Option<Self> {
 		if ARITY == 0 || ARITY % 2 == 1 {
@@ -37,7 +37,7 @@ impl<const ARITY: usize> TableauToEvenArityGadgets<ARITY> {
 }
 
 impl<const ARITY: usize> Compiler<CliffordTableau, Circuit<PauliGadget<CliffordAngle>>>
-	for TableauToEvenArityGadgets<ARITY>
+	for ToEvenArityGadgets<ARITY>
 {
 	fn compile(&self, mut input: CliffordTableau, _: &()) -> Circuit<PauliGadget<CliffordAngle>> {
 		decompose_full_connectivity(&mut input, ARITY)
@@ -46,7 +46,7 @@ impl<const ARITY: usize> Compiler<CliffordTableau, Circuit<PauliGadget<CliffordA
 
 impl<const ARITY: usize, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
 	Compiler<CliffordTableau, Circuit<PauliGadget<CliffordAngle>>, Connectivity<E>>
-	for TableauToEvenArityGadgets<ARITY>
+	for ToEvenArityGadgets<ARITY>
 {
 	fn compile(
 		&self,
@@ -515,7 +515,7 @@ mod tests {
 	use rand::SeedableRng;
 	use rand_chacha::ChaCha8Rng;
 
-	use crate::{CliffordTableau, to_even_arity_gadgets::TableauToEvenArityGadgets};
+	use crate::{CliffordTableau, to_even_arity_gadgets::ToEvenArityGadgets};
 
 	use core::{Compiler, connectivity::ConstConnectivityEdge};
 
@@ -525,7 +525,7 @@ mod tests {
 		const ROUNDS: usize = 10;
 		const QUBITS: usize = 50;
 		const GATES: usize = QUBITS * 100;
-		let compiler = TableauToEvenArityGadgets::<GATE_SIZE>::new().unwrap();
+		let compiler = ToEvenArityGadgets::<GATE_SIZE>::new().unwrap();
 
 		let mut rng = ChaCha8Rng::seed_from_u64(67);
 		for round in 0..ROUNDS {
@@ -555,7 +555,7 @@ mod tests {
 		const ROUNDS: usize = 10;
 		const QUBITS: usize = 30;
 		const GATES: usize = QUBITS * 100;
-		let compiler = TableauToEvenArityGadgets::<GATE_SIZE>::new().unwrap();
+		let compiler = ToEvenArityGadgets::<GATE_SIZE>::new().unwrap();
 		let connectivity = ConstConnectivityEdge::<GATE_SIZE>::create_line(QUBITS);
 
 		let mut rng = ChaCha8Rng::seed_from_u64(67);
