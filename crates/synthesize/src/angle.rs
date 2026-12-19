@@ -5,6 +5,7 @@ use circuit::Circuit;
 use parity_matrix::CNotRzXYH;
 use pauli::{CliffordAngle, PauliGadget, PauliLetter, PauliString};
 
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Eq, Ord)]
 pub struct EightPi {
 	pub eights: i32,
 }
