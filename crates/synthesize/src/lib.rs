@@ -163,7 +163,7 @@ where
 			for gate in decompose_gates {
 				if !device.supports(&gate) {
 					panic!(
-						"Tableau solver returned a clifford that is not supported by connectivity"
+						"DecomposeGadget returned a Clifford that is not supported by connectivity"
 					);
 				}
 				selected.push_cliffor(&gate);
