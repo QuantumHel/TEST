@@ -543,8 +543,8 @@ mod tests {
 			assert_eq!(result_tableau, tableau);
 			println!(
 				"Round {round} went from {} to {} multi qubit gates",
-				input.fileter_len(|g| { matches!(g, CNotHSV::CNot(_)) }),
-				result.fileter_len(|g| { g.len() > 1 })
+				input.filtered_len(|g| { matches!(g, CNotHSV::CNot(_)) }),
+				result.filtered_len(|g| { g.len() > 1 })
 			);
 		}
 	}
@@ -577,8 +577,8 @@ mod tests {
 			assert_eq!(result_tableau, tableau);
 			println!(
 				"Round {round} went from {} to {} multi qubit gates",
-				input.fileter_len(|g| { matches!(g, CNotHSV::CNot(_)) }),
-				result.fileter_len(|g| { g.len() > 1 })
+				input.filtered_len(|g| { matches!(g, CNotHSV::CNot(_)) }),
+				result.filtered_len(|g| { g.len() > 1 })
 			);
 		}
 	}

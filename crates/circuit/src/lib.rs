@@ -26,11 +26,13 @@ impl<T> Circuit<T> {
 		Self::default()
 	}
 
+	/// Same as gate count
 	pub fn len(&self) -> usize {
 		self.gates.len()
 	}
 
-	pub fn fileter_len<F: Fn(&T) -> bool>(&self, f: F) -> usize {
+	/// Same as gate count
+	pub fn filtered_len<F: Fn(&T) -> bool>(&self, f: F) -> usize {
 		let mut len = 0;
 		for gate in self.gates.iter() {
 			if f(gate) {

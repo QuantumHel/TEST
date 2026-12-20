@@ -66,8 +66,8 @@ mod tests {
 			assert_eq!(result_tableau, tableau);
 			println!(
 				"Round {round} went from {} to {} CNOT gates",
-				input.fileter_len(|g| { matches!(g, CNotHSV::CNot(_)) }),
-				result.fileter_len(|g| { matches!(g, CNotHSV::CNot(_)) })
+				input.filtered_len(|g| { matches!(g, CNotHSV::CNot(_)) }),
+				result.filtered_len(|g| { matches!(g, CNotHSV::CNot(_)) })
 			);
 		}
 	}

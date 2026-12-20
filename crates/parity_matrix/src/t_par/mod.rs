@@ -569,8 +569,8 @@ mod tests {
 			assert_eq!(original, new);
 			println!(
 				"Round {round} went from {} to {} CNOT gates",
-				circuit.fileter_len(|g| { matches!(g, CNotRzXYH::CNot(_)) }),
-				compiled.fileter_len(|g| { matches!(g, CNotRzXYH::CNot(_)) })
+				circuit.filtered_len(|g| { matches!(g, CNotRzXYH::CNot(_)) }),
+				compiled.filtered_len(|g| { matches!(g, CNotRzXYH::CNot(_)) })
 			);
 		}
 	}
@@ -646,8 +646,8 @@ mod tests {
 			assert_eq!(original, new);
 			println!(
 				"Round {round} went from {} to {} CNOT gates",
-				circuit.fileter_len(|g| { matches!(g, CNotRzXYH::CNot(_)) }),
-				compiled.fileter_len(|g| { matches!(g, CNotRzXYH::CNot(_)) })
+				circuit.filtered_len(|g| { matches!(g, CNotRzXYH::CNot(_)) }),
+				compiled.filtered_len(|g| { matches!(g, CNotRzXYH::CNot(_)) })
 			);
 		}
 	}
@@ -739,8 +739,8 @@ mod tests {
 			assert_eq!(original, new);
 			println!(
 				"Round {round} went from {} to {} CNOT gates",
-				circuit.fileter_len(|g| { matches!(g, CNotRzXYH::CNot(_)) }),
-				compiled_circuit.fileter_len(|g| { matches!(g, CNotRzXYH::CNot(_)) })
+				circuit.filtered_len(|g| { matches!(g, CNotRzXYH::CNot(_)) }),
+				compiled_circuit.filtered_len(|g| { matches!(g, CNotRzXYH::CNot(_)) })
 			);
 		}
 	}
