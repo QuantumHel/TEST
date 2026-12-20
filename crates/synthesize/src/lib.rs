@@ -161,6 +161,11 @@ where
 				.decompose_gadget(&selected, &input.gates, device);
 
 			for gate in decompose_gates {
+				if !device.supports(&gate) {
+					panic!(
+						"Tableau solver returned a clifford that is not supported by connectivity"
+					);
+				}
 				selected.push_cliffor(&gate);
 				for gadget in input.gates.iter_mut() {
 					gadget.push_cliffor(&gate);
@@ -193,10 +198,10 @@ where
 		let tableau_output = self.tableau_solver.compile(tableau.clone(), device);
 		let mut tableau_check = CliffordTableau::default();
 		for clifford in tableau_output {
-			tableau_check.merge_clifford(&clifford);
 			if !device.supports(&clifford) {
 				panic!("Tableau solver returned a clifford that is not supported by connectivity");
 			}
+			tableau_check.merge_clifford(&clifford);
 			circuit.push(clifford);
 		}
 		assert_eq!(tableau_check, tableau);
