@@ -1,14 +1,11 @@
-pub mod gateset;
 use core::{
 	Compiler,
 	connectivity::{Connectivity, TwoQubitEdge},
 };
 
-use circuit::Circuit;
+use circuit::{Circuit, gatesets::CNotHSV};
 
 use crate::CliffordTableau;
-
-use self::gateset::CNotHSV;
 
 pub struct SPCC;
 
@@ -24,13 +21,13 @@ impl Compiler<CliffordTableau, Circuit<CNotHSV>, Connectivity<TwoQubitEdge>> for
 
 #[cfg(test)]
 mod tests {
-	use circuit::Circuit;
+	use circuit::{Circuit, gatesets::CNotHSV};
 	use rand::SeedableRng;
 	use rand_chacha::ChaCha8Rng;
 
 	use crate::CliffordTableau;
 
-	use super::{SPCC, gateset::CNotHSV};
+	use super::SPCC;
 	use core::{Compiler, connectivity::TwoQubitEdge};
 
 	#[test]
