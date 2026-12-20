@@ -4,6 +4,7 @@ pub use bits;
 pub use circuit;
 pub use clifford_tableau;
 pub use core::*;
+pub use experiment;
 pub use graph;
 pub use misc;
 pub use openqasm2;

@@ -416,6 +416,7 @@ dependencies = [
  "test_circuit",
  "test_clifford_tableau",
  "test_core",
+ "test_experiment",
  "test_graph",
  "test_misc",
  "test_openqasm2",
