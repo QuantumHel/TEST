@@ -193,6 +193,27 @@ impl QubitMap {
 			inverse: self.map,
 		}
 	}
+
+	/// Composes two maps: the result sends `q` to `next.map(self.map(q))`.
+	pub fn combine(&self, next: &QubitMap) -> QubitMap {
+		let mut qubits: BTreeSet<usize> = BTreeSet::new();
+		for (a, b) in self
+			.non_trivial_mappings()
+			.chain(next.non_trivial_mappings())
+		{
+			qubits.insert(a);
+			qubits.insert(b);
+		}
+		let mut result = QubitMap::default();
+		for q in qubits {
+			let to = next.map(self.map(q));
+			if to != q {
+				result.map.insert(q, to);
+				result.inverse.insert(to, q);
+			}
+		}
+		result
+	}
 }
 
 impl From<QubitMap> for PartialQubitMap {

@@ -78,8 +78,12 @@ impl<
 	E: Edge,
 	A,
 	C: Clifford + TargetQubits + Invertible<Inverse = C>,
-> Compiler<Circuit<PauliGadget<A>>, (Circuit<CliffordAndSingle<C, A>>, QubitMap), Connectivity<E>>
-	for Synthesize<Mapper, Pick, Decompose, Solver>
+>
+	Compiler<
+		Circuit<PauliGadget<A>>,
+		(QubitMap, Circuit<CliffordAndSingle<C, A>>, QubitMap),
+		Connectivity<E>,
+	> for Synthesize<Mapper, Pick, Decompose, Solver>
 where
 	for<'a> &'a A: Neg<Output = A>,
 	for<'b> CliffordAngle: TryFrom<&'b A>,
@@ -88,9 +92,9 @@ where
 		&self,
 		mut input: Circuit<PauliGadget<A>>,
 		device: &Connectivity<E>,
-	) -> (Circuit<CliffordAndSingle<C, A>>, QubitMap) {
-		let qubit_map = self.mapper.initial_mapping(&input, device);
-		for (a, b) in qubit_map.non_trivial_mappings() {
+	) -> (QubitMap, Circuit<CliffordAndSingle<C, A>>, QubitMap) {
+		let input_map = self.mapper.initial_mapping(&input, device);
+		for (a, b) in input_map.non_trivial_mappings() {
 			assert!(
 				device.get_node(a).is_some(),
 				"Initial qubit mapping maps from qubit that is not in connectivity"
@@ -101,7 +105,7 @@ where
 			);
 		}
 		for gate in input.gates.iter_mut() {
-			gate.map_qubits(&qubit_map);
+			gate.map_qubits(&input_map);
 		}
 
 		let mut pick_state = Pick::State::default();
@@ -238,7 +242,8 @@ where
 		tableau_check.merge_qubit_map(&tableau_map);
 		assert_eq!(tableau_check, tableau);
 
-		(circuit, tableau_map)
+		let final_map = tableau_map.combine(&input_map.clone().as_reversed());
+		(input_map, circuit, final_map)
 	}
 }
 
@@ -249,7 +254,7 @@ impl<
 	Solver: DecomposeTableau<C, A, ()>,
 	A,
 	C: Clifford + TargetQubits + Invertible<Inverse = C>,
-> Compiler<Circuit<PauliGadget<A>>, (Circuit<CliffordAndSingle<C, A>>, QubitMap), ()>
+> Compiler<Circuit<PauliGadget<A>>, (QubitMap, Circuit<CliffordAndSingle<C, A>>, QubitMap), ()>
 	for Synthesize<Mapper, Pick, Decompose, Solver>
 where
 	for<'a> &'a A: Neg<Output = A>,
@@ -259,10 +264,10 @@ where
 		&self,
 		mut input: Circuit<PauliGadget<A>>,
 		device: &(),
-	) -> (Circuit<CliffordAndSingle<C, A>>, QubitMap) {
-		let qubit_map = self.mapper.initial_mapping(&input, device);
+	) -> (QubitMap, Circuit<CliffordAndSingle<C, A>>, QubitMap) {
+		let input_map = self.mapper.initial_mapping(&input, device);
 		for gate in input.gates.iter_mut() {
-			gate.map_qubits(&qubit_map);
+			gate.map_qubits(&input_map);
 		}
 
 		let mut pick_state = Pick::State::default();
@@ -380,7 +385,8 @@ where
 		tableau_check.merge_qubit_map(&tableau_map);
 		assert_eq!(tableau_check, tableau);
 
-		(circuit, tableau_map)
+		let final_map = tableau_map.combine(&input_map.clone().as_reversed());
+		(input_map, circuit, final_map)
 	}
 }
 
@@ -444,7 +450,8 @@ mod tests {
 		let compiler = convert.chain(synthesize);
 		for round in 1..=ROUNDS {
 			let input: Circuit<CNotRzXYH> = Circuit::random(GATES, QUBITS, &mut rng);
-			let (output, _): (
+			let (_, output, _): (
+				_,
 				Circuit<CliffordAndSingle<PauliGadget<CliffordAngle>, EightPi>>,
 				_,
 			) = compiler.compile(input, &connectivity);
