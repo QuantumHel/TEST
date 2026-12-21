@@ -14,15 +14,6 @@ use std::{iter::Once, ops::Neg};
 pub use angle::{ConvertToGadgets, EightPi, ToGadgets};
 pub use parts::*;
 
-/// Maps each qubit i to qubit i
-pub struct TrivialMapping;
-
-impl<A, D> InitialQubitMapper<A, D> for TrivialMapping {
-	fn initial_mapping(&self, _: &Circuit<PauliGadget<A>>, _: &D) -> QubitMap {
-		QubitMap::default()
-	}
-}
-
 pub struct Synthesize<Mapper, Pick, Decompose, Solver> {
 	pub mapper: Mapper,
 	pub pick_next: Pick,
@@ -201,14 +192,21 @@ where
 		}
 
 		let mut tableau = CliffordTableau::default();
-		for clifford in tableau_content.into_iter().rev() {
+		for clifford in tableau_content.iter().rev() {
 			match clifford {
-				Cliffords::Clifford(clifford) => tableau.merge_clifford(&clifford),
-				Cliffords::Gadget(gadget) => tableau.merge_clifford(&gadget),
+				Cliffords::Clifford(clifford) => tableau.merge_clifford(clifford),
+				Cliffords::Gadget(gadget) => tableau.merge_clifford(gadget),
 			}
 		}
 
-		let (tableau_gates, tableau_map) = self.tableau_solver.compile(tableau.clone(), device);
+		let state = SynthesizeState {
+			internal_state: &mut Solver::State::default(),
+			circuit: &circuit,
+			tableau_content: &tableau_content,
+			device,
+			remaining: &input.gates,
+		};
+		let (tableau_gates, tableau_map) = self.tableau_solver.compile(tableau.clone(), &state);
 		let mut tableau_check = CliffordTableau::default();
 		for clifford in tableau_gates {
 			if !device.supports(&clifford) {
@@ -339,14 +337,21 @@ where
 		}
 
 		let mut tableau = CliffordTableau::default();
-		for clifford in tableau_content.into_iter().rev() {
+		for clifford in tableau_content.iter().rev() {
 			match clifford {
-				Cliffords::Clifford(clifford) => tableau.merge_clifford(&clifford),
-				Cliffords::Gadget(gadget) => tableau.merge_clifford(&gadget),
+				Cliffords::Clifford(clifford) => tableau.merge_clifford(clifford),
+				Cliffords::Gadget(gadget) => tableau.merge_clifford(gadget),
 			}
 		}
 
-		let (tableau_gates, tableau_map) = self.tableau_solver.compile(tableau.clone(), device);
+		let state = SynthesizeState {
+			internal_state: &mut Solver::State::default(),
+			circuit: &circuit,
+			tableau_content: &tableau_content,
+			device,
+			remaining: &input.gates,
+		};
+		let (tableau_gates, tableau_map) = self.tableau_solver.compile(tableau.clone(), &state);
 		let mut tableau_check = CliffordTableau::default();
 		for clifford in tableau_gates {
 			tableau_check.merge_clifford(&clifford);

@@ -1,11 +1,12 @@
-use core::connectivity::Connectivity;
+use core::{Compiler, connectivity::Connectivity, qubit_map::QubitMap};
 use std::collections::BTreeSet;
 
-use clifford_tableau::to_even_arity_gadgets::ToEvenArityGadgets;
+use circuit::Circuit;
+use clifford_tableau::{CliffordTableau, to_even_arity_gadgets::ToEvenArityGadgets};
 use graph::{Cardinality, ConstCardinalityEdge, Edge, Graph, GraphExt};
 use pauli::{Clifford, CliffordAngle, PauliGadget, PauliLetter, PauliString};
 
-use crate::{DecomposeGadget, DecomposeTableau, SelectGadget, Statefull, SynthesizeState};
+use crate::{DecomposeGadget, SelectGadget, Statefull, SynthesizeState};
 
 impl<const ARITY: usize> Statefull for ToEvenArityGadgets<ARITY> {
 	type State = ();
@@ -504,18 +505,34 @@ impl<const ARITY: usize, C: Clifford, A, E: ConstCardinalityEdge<CARDINALITY = C
 	}
 }
 
-impl<const ARITY: usize, A> DecomposeTableau<PauliGadget<CliffordAngle>, A, ()>
-	for ToEvenArityGadgets<ARITY>
+impl<'a, const ARITY: usize, A>
+	Compiler<
+		CliffordTableau,
+		(Circuit<PauliGadget<CliffordAngle>>, QubitMap),
+		SynthesizeState<'a, Self, PauliGadget<CliffordAngle>, A, ()>,
+	> for ToEvenArityGadgets<ARITY>
 {
-	fn new(_: SynthesizeState<'_, Self, PauliGadget<CliffordAngle>, A, ()>) -> Self {
-		ToEvenArityGadgets::<ARITY>::new().unwrap()
+	fn compile(
+		&self,
+		input: CliffordTableau,
+		device: &SynthesizeState<'a, Self, PauliGadget<CliffordAngle>, A, ()>,
+	) -> (Circuit<PauliGadget<CliffordAngle>>, QubitMap) {
+		self.compile(input, device.device)
 	}
 }
 
-impl<const ARITY: usize, A, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
-	DecomposeTableau<PauliGadget<CliffordAngle>, A, Connectivity<E>> for ToEvenArityGadgets<ARITY>
+impl<'a, const ARITY: usize, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>, A>
+	Compiler<
+		CliffordTableau,
+		(Circuit<PauliGadget<CliffordAngle>>, QubitMap),
+		SynthesizeState<'a, Self, PauliGadget<CliffordAngle>, A, Connectivity<E>>,
+	> for ToEvenArityGadgets<ARITY>
 {
-	fn new(_: SynthesizeState<'_, Self, PauliGadget<CliffordAngle>, A, Connectivity<E>>) -> Self {
-		ToEvenArityGadgets::<ARITY>::new().unwrap()
+	fn compile(
+		&self,
+		input: CliffordTableau,
+		device: &SynthesizeState<'a, Self, PauliGadget<CliffordAngle>, A, Connectivity<E>>,
+	) -> (Circuit<PauliGadget<CliffordAngle>>, QubitMap) {
+		self.compile(input, device.device)
 	}
 }

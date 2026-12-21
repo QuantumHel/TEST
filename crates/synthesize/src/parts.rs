@@ -28,6 +28,15 @@ pub trait InitialQubitMapper<A, D> {
 	fn initial_mapping(&self, input: &Circuit<PauliGadget<A>>, device: &D) -> QubitMap;
 }
 
+/// Maps each qubit i to qubit i
+pub struct TrivialMapping;
+
+impl<A, D> InitialQubitMapper<A, D> for TrivialMapping {
+	fn initial_mapping(&self, _: &Circuit<PauliGadget<A>>, _: &D) -> QubitMap {
+		QubitMap::default()
+	}
+}
+
 pub trait SelectGadget<C: Clifford, A, D>: Statefull {
 	/// Returns the index of the remaining gadget that should be decomposed next.
 	///
@@ -47,8 +56,14 @@ pub trait DecomposeGadget<C: Clifford, A, D>: Statefull {
 	) -> Vec<C>;
 }
 
-pub trait DecomposeTableau<C: Clifford, A, D>:
-	Statefull + Compiler<CliffordTableau, (Circuit<C>, QubitMap), D>
+pub trait DecomposeTableau<C: Clifford, A, D>: Statefull
+where
+	for<'a> Self:
+		Compiler<CliffordTableau, (Circuit<C>, QubitMap), SynthesizeState<'a, Self, C, A, D>>,
 {
-	fn new(state: SynthesizeState<'_, Self, C, A, D>) -> Self;
+}
+
+impl<T: Statefull, C: Clifford, A, D> DecomposeTableau<C, A, D> for T where
+	for<'a> T: Compiler<CliffordTableau, (Circuit<C>, QubitMap), SynthesizeState<'a, T, C, A, D>>
+{
 }
