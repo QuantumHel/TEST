@@ -7,7 +7,7 @@ use clifford_tableau::CliffordTableau;
 use core::{
 	Compiler, Invertible, MapQubits, TargetQubits, connectivity::Connectivity, qubit_map::QubitMap,
 };
-use graph::Edge;
+use graph::{Edge, Graph};
 use pauli::{Clifford, CliffordAngle, PauliGadget, PauliLetter};
 use std::{iter::Once, ops::Neg};
 
@@ -90,6 +90,16 @@ where
 		device: &Connectivity<E>,
 	) -> (Circuit<CliffordAndSingle<C, A>>, QubitMap) {
 		let qubit_map = self.mapper.initial_mapping(&input, device);
+		for (a, b) in qubit_map.non_trivial_mappings() {
+			assert!(
+				device.get_node(a).is_some(),
+				"Initial qubit mapping maps from qubit that is not in connectivity"
+			);
+			assert!(
+				device.get_node(b).is_some(),
+				"Initial qubit mapping maps to qubit that is not in connectivity"
+			);
+		}
 		for gate in input.gates.iter_mut() {
 			gate.map_qubits(&qubit_map);
 		}
@@ -207,6 +217,16 @@ where
 			remaining: &input.gates,
 		};
 		let (tableau_gates, tableau_map) = self.tableau_solver.compile(tableau.clone(), &state);
+		for (a, b) in tableau_map.non_trivial_mappings() {
+			assert!(
+				device.get_node(a).is_some(),
+				"Final qubit map (from tableau solver) maps from qubit that is not in connectivity"
+			);
+			assert!(
+				device.get_node(b).is_some(),
+				"Final qubit map (from tableau solver) maps to qubit that is not in connectivity"
+			);
+		}
 		let mut tableau_check = CliffordTableau::default();
 		for clifford in tableau_gates {
 			if !device.supports(&clifford) {
