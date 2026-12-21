@@ -1,4 +1,4 @@
-use core::{Invertible, TargetQubits};
+use core::{Invertible, MapQubits, TargetQubits};
 use std::ops::Neg;
 
 use crate::{CliffordAngle, clifford::Clifford};
@@ -59,6 +59,15 @@ where
 impl<T> TargetQubits for PauliGadget<T> {
 	fn target_qubits(&self) -> impl Iterator<Item = usize> {
 		self.string.non_trivial_indices().into_iter()
+	}
+}
+
+impl<T> MapQubits for PauliGadget<T> {
+	fn try_map_qubits(
+		&mut self,
+		map: &core::qubit_map::PartialQubitMap,
+	) -> Result<(), core::qubit_map::QubitIsNotMapped> {
+		self.string.try_map_qubits(map)
 	}
 }
 

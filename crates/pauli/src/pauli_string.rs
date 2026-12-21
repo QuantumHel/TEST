@@ -1,3 +1,5 @@
+use core::MapQubits;
+
 use bits::{Bits, IterOnes};
 
 use super::PauliLetter;
@@ -183,6 +185,20 @@ impl PauliString {
 				(false, false) => 'I',
 			})
 			.collect()
+	}
+}
+
+impl MapQubits for PauliString {
+	fn try_map_qubits(
+		&mut self,
+		map: &core::qubit_map::PartialQubitMap,
+	) -> Result<(), core::qubit_map::QubitIsNotMapped> {
+		let mut new = PauliString::default();
+		for (i, l) in self.enumerate_non_trivial() {
+			new.set(map.map(i)?, l);
+		}
+		*self = new;
+		Ok(())
 	}
 }
 

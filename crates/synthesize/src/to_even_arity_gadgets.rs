@@ -2,19 +2,22 @@ use core::connectivity::Connectivity;
 use std::collections::BTreeSet;
 
 use clifford_tableau::to_even_arity_gadgets::ToEvenArityGadgets;
-use graph::{Cardinality, ConstCardinalityEdge, Graph, GraphExt};
+use graph::{Cardinality, ConstCardinalityEdge, Edge, Graph, GraphExt};
 use pauli::{Clifford, CliffordAngle, PauliGadget, PauliLetter, PauliString};
 
-use crate::{DecomposeGadget, SelectGadget};
+use crate::{DecomposeGadget, DecomposeTableau, SelectGadget, Statefull, SynthesizeState};
 
-impl<const ARITY: usize> DecomposeGadget<PauliGadget<CliffordAngle>, ()>
+impl<const ARITY: usize> Statefull for ToEvenArityGadgets<ARITY> {
+	type State = ();
+}
+
+impl<const ARITY: usize, A> DecomposeGadget<PauliGadget<CliffordAngle>, A, ()>
 	for ToEvenArityGadgets<ARITY>
 {
-	fn decompose_gadget<A>(
+	fn decompose_gadget(
 		&self,
 		gadget: &PauliGadget<A>,
-		_: &[PauliGadget<A>],
-		_: &(),
+		_: SynthesizeState<'_, Self, PauliGadget<CliffordAngle>, A, ()>,
 	) -> Vec<PauliGadget<CliffordAngle>> {
 		let mut result: Vec<PauliGadget<CliffordAngle>> = Vec::new();
 		if gadget.len() < 2 {
@@ -159,14 +162,13 @@ impl<const ARITY: usize> DecomposeGadget<PauliGadget<CliffordAngle>, ()>
 	}
 }
 
-impl<const ARITY: usize, E: ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
-	DecomposeGadget<PauliGadget<CliffordAngle>, Connectivity<E>> for ToEvenArityGadgets<ARITY>
+impl<const ARITY: usize, E: ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>, A>
+	DecomposeGadget<PauliGadget<CliffordAngle>, A, Connectivity<E>> for ToEvenArityGadgets<ARITY>
 {
-	fn decompose_gadget<A>(
+	fn decompose_gadget(
 		&self,
 		gadget: &PauliGadget<A>,
-		_: &[PauliGadget<A>],
-		device: &Connectivity<E>,
+		state: SynthesizeState<'_, Self, PauliGadget<CliffordAngle>, A, Connectivity<E>>,
 	) -> Vec<PauliGadget<CliffordAngle>> {
 		let mut string = gadget.string.clone();
 		let mut result: Vec<PauliGadget<CliffordAngle>> = Vec::new();
@@ -174,7 +176,7 @@ impl<const ARITY: usize, E: ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY
 		if terminals.len() < 2 {
 			return result;
 		}
-		let mut tree = device.steiner_tree(&terminals);
+		let mut tree = state.device.steiner_tree(&terminals);
 
 		while !tree.is_empty() {
 			let leaf_edges: Vec<_> = tree.enumerate_leaf_edges().map(|(i, _)| i).collect();
@@ -447,17 +449,16 @@ pub fn simple_solver<const ARITY: usize>(
 	pushing
 }
 
-impl<const ARITY: usize> SelectGadget<()> for ToEvenArityGadgets<ARITY> {
-	fn select_gadget<A>(
+impl<const ARITY: usize, C: Clifford, A> SelectGadget<C, A, ()> for ToEvenArityGadgets<ARITY> {
+	fn select_gadget(
 		&self,
 		selectable: &[usize],
-		remaining: &[PauliGadget<A>],
-		_: &(),
+		state: SynthesizeState<'_, Self, C, A, ()>,
 	) -> usize {
 		*selectable
 			.iter()
 			.min_by_key(|i| {
-				let len = remaining.get(**i).unwrap().len();
+				let len = state.remaining.get(**i).unwrap().len();
 				if len == 1 {
 					return 0;
 				}
@@ -479,27 +480,42 @@ impl<const ARITY: usize> SelectGadget<()> for ToEvenArityGadgets<ARITY> {
 	}
 }
 
-impl<const ARITY: usize, E: ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
-	SelectGadget<Connectivity<E>> for ToEvenArityGadgets<ARITY>
+impl<const ARITY: usize, C: Clifford, A, E: ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
+	SelectGadget<C, A, Connectivity<E>> for ToEvenArityGadgets<ARITY>
 {
-	fn select_gadget<A>(
+	fn select_gadget(
 		&self,
 		selectable: &[usize],
-		remaining: &[PauliGadget<A>],
-		device: &Connectivity<E>,
+		state: SynthesizeState<'_, Self, C, A, Connectivity<E>>,
 	) -> usize {
 		*selectable
 			.iter()
 			.min_by_key(|i| {
-				let string = &remaining.get(**i).unwrap().string;
+				let string = &state.remaining.get(**i).unwrap().string;
 				if string.len() == 1 {
 					return 0;
 				}
 
 				let terminals: Vec<_> = string.enumerate_non_trivial().map(|(i, _)| i).collect();
-				let tree = device.steiner_tree(&terminals);
+				let tree = state.device.steiner_tree(&terminals);
 				tree.iter_edges().count()
 			})
 			.unwrap()
+	}
+}
+
+impl<const ARITY: usize, A> DecomposeTableau<PauliGadget<CliffordAngle>, A, ()>
+	for ToEvenArityGadgets<ARITY>
+{
+	fn new(_: SynthesizeState<'_, Self, PauliGadget<CliffordAngle>, A, ()>) -> Self {
+		ToEvenArityGadgets::<ARITY>::new().unwrap()
+	}
+}
+
+impl<const ARITY: usize, A, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
+	DecomposeTableau<PauliGadget<CliffordAngle>, A, Connectivity<E>> for ToEvenArityGadgets<ARITY>
+{
+	fn new(_: SynthesizeState<'_, Self, PauliGadget<CliffordAngle>, A, Connectivity<E>>) -> Self {
+		ToEvenArityGadgets::<ARITY>::new().unwrap()
 	}
 }

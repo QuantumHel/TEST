@@ -1,37 +1,30 @@
 mod angle;
+mod parts;
 mod to_even_arity_gadgets;
 
 use circuit::Circuit;
 use clifford_tableau::CliffordTableau;
-use core::{Compiler, Invertible, TargetQubits, connectivity::Connectivity};
+use core::{
+	Compiler, Invertible, MapQubits, TargetQubits, connectivity::Connectivity, qubit_map::QubitMap,
+};
 use graph::Edge;
 use pauli::{Clifford, CliffordAngle, PauliGadget, PauliLetter};
 use std::{iter::Once, ops::Neg};
 
 pub use angle::{ConvertToGadgets, EightPi, ToGadgets};
+pub use parts::*;
 
-pub trait SelectGadget<D> {
-	/// Returns the index of the remaining gadget that should be decomposed next.
-	///
-	/// All valid options (indices) are contained in selectable
-	fn select_gadget<A>(
-		&self,
-		selectable: &[usize],
-		remaining: &[PauliGadget<A>],
-		device: &D,
-	) -> usize;
+/// Maps each qubit i to qubit i
+pub struct TrivialMapping;
+
+impl<A, D> InitialQubitMapper<A, D> for TrivialMapping {
+	fn initial_mapping(&self, _: &Circuit<PauliGadget<A>>, _: &D) -> QubitMap {
+		QubitMap::default()
+	}
 }
 
-pub trait DecomposeGadget<T: Clifford, D> {
-	fn decompose_gadget<A>(
-		&self,
-		gadget: &PauliGadget<A>,
-		remaining: &[PauliGadget<A>],
-		device: &D,
-	) -> Vec<T>;
-}
-
-pub struct Synthesize<Pick, Decompose, Solver> {
+pub struct Synthesize<Mapper, Pick, Decompose, Solver> {
+	pub mapper: Mapper,
 	pub pick_next: Pick,
 	pub decompose: Decompose,
 	pub tableau_solver: Solver,
@@ -81,20 +74,21 @@ impl<T: Clifford, A> From<T> for CliffordAndSingle<T, A> {
 	}
 }
 
-enum Cliffords<T> {
+pub enum Cliffords<T> {
 	Clifford(T),
 	Gadget(PauliGadget<CliffordAngle>),
 }
 
 impl<
-	Pick: SelectGadget<Connectivity<E>>,
-	Decompose: DecomposeGadget<T, Connectivity<E>>,
-	Solver: Compiler<CliffordTableau, Circuit<T>, Connectivity<E>>,
+	Mapper: InitialQubitMapper<A, Connectivity<E>>,
+	Pick: SelectGadget<C, A, Connectivity<E>>,
+	Decompose: DecomposeGadget<C, A, Connectivity<E>>,
+	Solver: DecomposeTableau<C, A, Connectivity<E>>,
 	E: Edge,
 	A,
-	T: Clifford + TargetQubits + Invertible<Inverse = T>,
-> Compiler<Circuit<PauliGadget<A>>, Circuit<CliffordAndSingle<T, A>>, Connectivity<E>>
-	for Synthesize<Pick, Decompose, Solver>
+	C: Clifford + TargetQubits + Invertible<Inverse = C>,
+> Compiler<Circuit<PauliGadget<A>>, (Circuit<CliffordAndSingle<C, A>>, QubitMap), Connectivity<E>>
+	for Synthesize<Mapper, Pick, Decompose, Solver>
 where
 	for<'a> &'a A: Neg<Output = A>,
 	for<'b> CliffordAngle: TryFrom<&'b A>,
@@ -103,9 +97,18 @@ where
 		&self,
 		mut input: Circuit<PauliGadget<A>>,
 		device: &Connectivity<E>,
-	) -> Circuit<CliffordAndSingle<T, A>> {
-		let mut circuit: Circuit<CliffordAndSingle<T, A>> = Circuit::default();
-		let mut tableau_content: Vec<Cliffords<T>> = Vec::new();
+	) -> (Circuit<CliffordAndSingle<C, A>>, QubitMap) {
+		let qubit_map = self.mapper.initial_mapping(&input, device);
+		for gate in input.gates.iter_mut() {
+			gate.map_qubits(&qubit_map);
+		}
+
+		let mut pick_state = Pick::State::default();
+		let mut decompose_state = Decompose::State::default();
+
+		let mut circuit: Circuit<CliffordAndSingle<C, A>> = Circuit::default();
+		let mut tableau_content: Vec<Cliffords<C>> = Vec::new();
+
 		let mut i = 0;
 		while i < input.len() {
 			if input.gates.get(i).unwrap().len() == 0 {
@@ -147,18 +150,28 @@ where
 				selectable.push(i);
 			}
 
-			let next = self
-				.pick_next
-				.select_gadget(&selectable, &input.gates, device);
+			let state = SynthesizeState {
+				internal_state: &mut pick_state,
+				circuit: &circuit,
+				tableau_content: &tableau_content,
+				device,
+				remaining: &input.gates,
+			};
+			let next = self.pick_next.select_gadget(&selectable, state);
 			if !selectable.contains(&next) {
 				panic!("SelectGadget selected gadget that was not in selectable");
 			}
 
 			let mut selected = input.gates.remove(next);
 
-			let decompose_gates = self
-				.decompose
-				.decompose_gadget(&selected, &input.gates, device);
+			let state = SynthesizeState {
+				internal_state: &mut decompose_state,
+				circuit: &circuit,
+				tableau_content: &tableau_content,
+				device,
+				remaining: &input.gates,
+			};
+			let decompose_gates = self.decompose.decompose_gadget(&selected, state);
 
 			for gate in decompose_gates {
 				if !device.supports(&gate) {
@@ -195,29 +208,31 @@ where
 			}
 		}
 
-		let tableau_output = self.tableau_solver.compile(tableau.clone(), device);
+		let (tableau_gates, tableau_map) = self.tableau_solver.compile(tableau.clone(), device);
 		let mut tableau_check = CliffordTableau::default();
-		for clifford in tableau_output {
+		for clifford in tableau_gates {
 			if !device.supports(&clifford) {
 				panic!("Tableau solver returned a clifford that is not supported by connectivity");
 			}
 			tableau_check.merge_clifford(&clifford);
 			circuit.push(clifford);
 		}
+		tableau_check.merge_qubit_map(&tableau_map);
 		assert_eq!(tableau_check, tableau);
 
-		circuit
+		(circuit, tableau_map)
 	}
 }
 
 impl<
-	Pick: SelectGadget<()>,
-	Decompose: DecomposeGadget<T, ()>,
-	Solver: Compiler<CliffordTableau, Circuit<T>, ()>,
+	Mapper: InitialQubitMapper<A, ()>,
+	Pick: SelectGadget<C, A, ()>,
+	Decompose: DecomposeGadget<C, A, ()>,
+	Solver: DecomposeTableau<C, A, ()>,
 	A,
-	T: Clifford + TargetQubits + Invertible<Inverse = T>,
-> Compiler<Circuit<PauliGadget<A>>, Circuit<CliffordAndSingle<T, A>>, ()>
-	for Synthesize<Pick, Decompose, Solver>
+	C: Clifford + TargetQubits + Invertible<Inverse = C>,
+> Compiler<Circuit<PauliGadget<A>>, (Circuit<CliffordAndSingle<C, A>>, QubitMap), ()>
+	for Synthesize<Mapper, Pick, Decompose, Solver>
 where
 	for<'a> &'a A: Neg<Output = A>,
 	for<'b> CliffordAngle: TryFrom<&'b A>,
@@ -226,9 +241,17 @@ where
 		&self,
 		mut input: Circuit<PauliGadget<A>>,
 		device: &(),
-	) -> Circuit<CliffordAndSingle<T, A>> {
-		let mut circuit: Circuit<CliffordAndSingle<T, A>> = Circuit::default();
-		let mut tableau_content: Vec<Cliffords<T>> = Vec::new();
+	) -> (Circuit<CliffordAndSingle<C, A>>, QubitMap) {
+		let qubit_map = self.mapper.initial_mapping(&input, device);
+		for gate in input.gates.iter_mut() {
+			gate.map_qubits(&qubit_map);
+		}
+
+		let mut pick_state = Pick::State::default();
+		let mut decompose_state = Decompose::State::default();
+
+		let mut circuit: Circuit<CliffordAndSingle<C, A>> = Circuit::default();
+		let mut tableau_content: Vec<Cliffords<C>> = Vec::new();
 		let mut i = 0;
 		while i < input.len() {
 			if input.gates.get(i).unwrap().len() == 0 {
@@ -270,18 +293,28 @@ where
 				selectable.push(i);
 			}
 
-			let next = self
-				.pick_next
-				.select_gadget(&selectable, &input.gates, device);
+			let state = SynthesizeState {
+				internal_state: &mut pick_state,
+				circuit: &circuit,
+				tableau_content: &tableau_content,
+				device,
+				remaining: &input.gates,
+			};
+			let next = self.pick_next.select_gadget(&selectable, state);
 			if !selectable.contains(&next) {
 				panic!("SelectGadget selected gadget that was not in selectable");
 			}
 
 			let mut selected = input.gates.remove(next);
 
-			let decompose_gates = self
-				.decompose
-				.decompose_gadget(&selected, &input.gates, device);
+			let state = SynthesizeState {
+				internal_state: &mut decompose_state,
+				circuit: &circuit,
+				tableau_content: &tableau_content,
+				device,
+				remaining: &input.gates,
+			};
+			let decompose_gates = self.decompose.decompose_gadget(&selected, state);
 
 			for gate in decompose_gates {
 				selected.push_cliffor(&gate);
@@ -313,15 +346,16 @@ where
 			}
 		}
 
-		let tableau_output = self.tableau_solver.compile(tableau.clone(), device);
+		let (tableau_gates, tableau_map) = self.tableau_solver.compile(tableau.clone(), device);
 		let mut tableau_check = CliffordTableau::default();
-		for clifford in tableau_output {
+		for clifford in tableau_gates {
 			tableau_check.merge_clifford(&clifford);
 			circuit.push(clifford);
 		}
+		tableau_check.merge_qubit_map(&tableau_map);
 		assert_eq!(tableau_check, tableau);
 
-		circuit
+		(circuit, tableau_map)
 	}
 }
 
@@ -336,7 +370,7 @@ mod tests {
 	use rand::SeedableRng;
 	use rand_chacha::ChaCha8Rng;
 
-	use crate::{CliffordAndSingle, ConvertToGadgets, EightPi, Synthesize};
+	use crate::{CliffordAndSingle, ConvertToGadgets, EightPi, Synthesize, TrivialMapping};
 
 	#[test]
 	fn synthesize_no_panic_toevenaritygadgets() {
@@ -349,6 +383,7 @@ mod tests {
 		let convert = ConvertToGadgets;
 
 		let synthesize = Synthesize {
+			mapper: TrivialMapping,
 			decompose: ToEvenArityGadgets::<GATE_SIZE>::new().unwrap(),
 			pick_next: ToEvenArityGadgets::<GATE_SIZE>::new().unwrap(),
 			tableau_solver: ToEvenArityGadgets::<GATE_SIZE>::new().unwrap(),
@@ -375,6 +410,7 @@ mod tests {
 		let convert = ConvertToGadgets;
 
 		let synthesize = Synthesize {
+			mapper: TrivialMapping,
 			decompose: ToEvenArityGadgets::<GATE_SIZE>::new().unwrap(),
 			pick_next: ToEvenArityGadgets::<GATE_SIZE>::new().unwrap(),
 			tableau_solver: ToEvenArityGadgets::<GATE_SIZE>::new().unwrap(),
@@ -383,8 +419,10 @@ mod tests {
 		let compiler = convert.chain(synthesize);
 		for round in 1..=ROUNDS {
 			let input: Circuit<CNotRzXYH> = Circuit::random(GATES, QUBITS, &mut rng);
-			let output: Circuit<CliffordAndSingle<PauliGadget<CliffordAngle>, EightPi>> =
-				compiler.compile(input, &connectivity);
+			let (output, _): (
+				Circuit<CliffordAndSingle<PauliGadget<CliffordAngle>, EightPi>>,
+				_,
+			) = compiler.compile(input, &connectivity);
 			for gate in output {
 				assert!(connectivity.supports(&gate));
 			}

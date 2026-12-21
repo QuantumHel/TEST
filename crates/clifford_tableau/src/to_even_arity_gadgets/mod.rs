@@ -4,6 +4,7 @@ mod simple_solver;
 use core::{
 	Compiler, Invertible,
 	connectivity::{Connectivity, ConnectivityNode},
+	qubit_map::QubitMap,
 };
 use std::{collections::BTreeSet, marker::PhantomData};
 
@@ -44,6 +45,21 @@ impl<const ARITY: usize> Compiler<CliffordTableau, Circuit<PauliGadget<CliffordA
 	}
 }
 
+impl<const ARITY: usize> Compiler<CliffordTableau, (Circuit<PauliGadget<CliffordAngle>>, QubitMap)>
+	for ToEvenArityGadgets<ARITY>
+{
+	fn compile(
+		&self,
+		mut input: CliffordTableau,
+		_: &(),
+	) -> (Circuit<PauliGadget<CliffordAngle>>, QubitMap) {
+		(
+			decompose_full_connectivity(&mut input, ARITY),
+			QubitMap::default(),
+		)
+	}
+}
+
 impl<const ARITY: usize, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
 	Compiler<CliffordTableau, Circuit<PauliGadget<CliffordAngle>>, Connectivity<E>>
 	for ToEvenArityGadgets<ARITY>
@@ -54,6 +70,22 @@ impl<const ARITY: usize, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardinalit
 		device: &Connectivity<E>,
 	) -> Circuit<PauliGadget<CliffordAngle>> {
 		decompose_with_connectivity::<ARITY, E>(&mut input, device)
+	}
+}
+
+impl<const ARITY: usize, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardinality<ARITY>>>
+	Compiler<CliffordTableau, (Circuit<PauliGadget<CliffordAngle>>, QubitMap), Connectivity<E>>
+	for ToEvenArityGadgets<ARITY>
+{
+	fn compile(
+		&self,
+		mut input: CliffordTableau,
+		device: &Connectivity<E>,
+	) -> (Circuit<PauliGadget<CliffordAngle>>, QubitMap) {
+		(
+			decompose_with_connectivity::<ARITY, E>(&mut input, device),
+			QubitMap::default(),
+		)
 	}
 }
 
@@ -512,6 +544,7 @@ fn decompose_full_connectivity(
 #[cfg(test)]
 mod tests {
 	use circuit::{Circuit, gatesets::CNotHSV};
+	use pauli::{CliffordAngle, PauliGadget};
 	use rand::SeedableRng;
 	use rand_chacha::ChaCha8Rng;
 
@@ -534,7 +567,8 @@ mod tests {
 			for gate in input.iter() {
 				tableau.merge_clifford(gate);
 			}
-			let result = compiler.compile(tableau.clone(), &());
+			let result: Circuit<PauliGadget<CliffordAngle>> =
+				compiler.compile(tableau.clone(), &());
 			let mut result_tableau = CliffordTableau::id();
 			for gate in result.iter() {
 				result_tableau.merge_clifford(gate);
@@ -565,7 +599,8 @@ mod tests {
 			for gate in input.iter() {
 				tableau.merge_clifford(gate);
 			}
-			let result = compiler.compile(tableau.clone(), &connectivity);
+			let result: Circuit<PauliGadget<CliffordAngle>> =
+				compiler.compile(tableau.clone(), &connectivity);
 			let mut result_tableau = CliffordTableau::id();
 			for gate in result.iter() {
 				if !connectivity.supports(gate) {
