@@ -517,7 +517,7 @@ impl<'a, const ARITY: usize, A>
 		input: CliffordTableau,
 		device: &SynthesizeState<'a, Self, PauliGadget<CliffordAngle>, A, ()>,
 	) -> (Circuit<PauliGadget<CliffordAngle>>, QubitMap) {
-		self.compile(input, device.device)
+		(self.compile(input, device.device), QubitMap::default())
 	}
 }
 
@@ -533,6 +533,6 @@ impl<'a, const ARITY: usize, E: Edge + ConstCardinalityEdge<CARDINALITY = Cardin
 		input: CliffordTableau,
 		device: &SynthesizeState<'a, Self, PauliGadget<CliffordAngle>, A, Connectivity<E>>,
 	) -> (Circuit<PauliGadget<CliffordAngle>>, QubitMap) {
-		self.compile(input, device.device)
+		(self.compile(input, device.device), QubitMap::default())
 	}
 }
